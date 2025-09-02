@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Website</title>
+  <!-- Correct CSS link -->
+  <link rel="stylesheet" href="tradingwebsite.css">
+  <!-- Chart.js for graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <!-- Website Header -->
+  <header>
+    <h1>Big Seyi Crypto Trading Website</h1>
+  </header>
+
+  <!-- Live BTC Ticker -->
+  <div class="ticker">
+    <span id="btc-price">Loading BTC price...</span>
+  </div>
+
+  <!-- Main content -->
+  <main>
+    <!-- Price Chart -->
+    <section class="chart">
+      <canvas id="priceChart"></canvas>
+    </section>
+
+    <!-- Portfolio Table -->
+    <section class="portfolio">
+      <h2>Your Portfolio</h2>
+      <table>
+        <tr>
+          <th>Asset</th>
+          <th>Amount</th>
+          <th>Value (USD)</th>
+        </tr>
+        <tr>
+          <td>Bitcoin</td>
+          <td>0.5</td>
+          <td>$15,000</td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- Trade Form -->
+    <section class="trade-form">
+      <h2>Place a Trade</h2>
+      <form>
+        <label>Choose Asset:</label>
+        <select>
+          <option>Bitcoin</option>
+        </select>
+        <br><br>
+        <label>Amount:</label>
+        <input type="number" placeholder="Enter amount">
+        <br><br>
+        <button type="submit">Buy</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Scripts -->
+  <script>
+    // Fetch BTC price from API
+    async function fetchPrice() {
+      const res = await fetch("https://api.coindesk.com/v1/bpi/currentprice/USD.json");
+      const data = await res.json();
+      document.getElementById("btc-price").textContent =
+        "BTC Price: $" + data.bpi.USD.rate;
+    }
+    fetchPrice();
+    setInterval(fetchPrice, 60000); // update every 60 sec
+
+    // Chart.js example chart
+    const ctx = document.getElementById("priceChart");
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        datasets: [
+          {
+            label: "BTC Price",
+            data: [30000, 32000, 31000, 33000, 34000],
+            borderColor: "yellow",
+            borderWidth: 2
+          }
+        ],
+      },
+    });
+  </script>
+</body>
+</html>

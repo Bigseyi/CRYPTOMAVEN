@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sell Crypto</title>
+  <link rel="stylesheet" href="tradingwebsite.css"> <!-- Reuse your CSS -->
+</head>
+<body>
+  <header>
+    <h1>Sell Cryptocurrency</h1>
+  </header>
+
+  <main>
+    <!-- Sell Form -->
+    <section class="trade-form">
+      <h2>Place a Sell Order</h2>
+
+      <form id="sellForm">
+        <label for="asset">Choose Asset:</label>
+        <select id="asset">
+          <option value="bitcoin">Bitcoin (BTC)</option>
+          <option value="ethereum">Ethereum (ETH)</option>
+          <option value="solana">Solana (SOL)</option>
+        </select>
+
+        <label for="quantity">Quantity:</label>
+        <input type="number" id="quantity" placeholder="Enter quantity" required>
+
+        <label for="usdValue">Estimated Value (USD):</label>
+        <input type="text" id="usdValue" disabled placeholder="$0.00">
+
+        <button type="submit" id="sellBtn">Confirm Sell</button>
+      </form>
+
+      <p id="sellMessage" style="margin-top: 10px;"></p>
+
+      <!-- Back button -->
+      <div style="margin-top: 20px;">
+        <button onclick="window.location.href='index.html'" style="padding:10px 20px; border:none; background:#007bff; color:white; border-radius:6px; cursor:pointer;">
+          ⬅ Back to Trading Page
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Conversion rates (you can later connect to live API)
+    let conversionRate = { bitcoin: 30000, ethereum: 2000, solana: 25 };
+
+    // Calculate USD when quantity is entered
+    document.getElementById("quantity").addEventListener("input", () => {
+      const asset = document.getElementById("asset").value;
+      const qty = parseFloat(document.getElementById("quantity").value) || 0;
+      const usd = qty * conversionRate[asset];
+      document.getElementById("usdValue").value = "$" + usd.toLocaleString();
+    });
+
+    // Handle Sell form submission
+    document.getElementById("sellForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const asset = document.getElementById("asset").value;
+      const qty = document.getElementById("quantity").value;
+
+      document.getElementById("sellMessage").textContent =
+        `✅ Sell order placed: ${qty} ${asset.toUpperCase()} successfully.`;
+    });
+  </script>
+</body>
+</html>

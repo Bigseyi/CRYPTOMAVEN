@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BENNY CRYPTO TRADING WEBSITE — BIG SEYI CRYPTO TRADING WEBSITE</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="#" class="brand">
+        <div class="logo">L</div>
+        <span>LiteTrade</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#portfolio">Portfolio</a>
+        <a href="#chart">Chart</a>
+        <a href="#trade">Trade</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ticker" aria-live="polite">
+    <div class="row" id="tickerRow"></div>
+  </div>
+
+  <main>
+    <section class="card">
+      <h1>Welcome back 👋</h1>
+      <p class="sub">Track prices, view your portfolio, and place demo orders.</p>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn secondary" id="ngnToggle">Show prices in NGN</button>
+        <span id="status" class="sub">Fetching live data…</span>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card" id="chart" aria-labelledby="chartTitle">
+        <h2 id="chartTitle" style="margin:0 0 8px">BTC/USDT</h2>
+        <canvas id="priceChart" height="130" aria-label="Price line chart" role="img"></canvas>
+      </section>
+
+      <section class="card" id="portfolio" aria-labelledby="portfolioTitle">
+        <h2 id="portfolioTitle" style="margin:0 0 8px">Your Portfolio</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Value</th>
+              <th>P/L</th>
+            </tr>
+          </thead>
+          <tbody id="holdings"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="card" id="trade" aria-labelledby="tradeTitle">
+      <h2 id="tradeTitle" style="margin:0 0 8px">Place a Demo Trade</h2>
+      <form id="tradeForm" class="grid" style="grid-template-columns: repeat(4, 1fr); gap: 16px;">
+        <div>
+          <label for="symbol">Symbol</label>
+          <select id="symbol" required>
+            <option value="bitcoin">BTC/USDT</option>
+            <option value="ethereum">ETH/USDT</option>
+            <option value="solana">SOL/USDT</option>
+          </select>
+        </div>
+        <div>
+          <label for="side">Side</label>
+          <select id="side" required>
+            <option value="BUY">Buy</option>
+            <option value="SELL">Sell</option>
+          </select>
+        </div>
+        <div>
+          <label for="qty">Quantity</label>
+          <input id="qty" type="number" step="0.0001" min="0" placeholder="e.g. 0.01" required>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn" type="submit">Submit Order</button>
+        </div>
+      </form>
+      <div class="spacer"></div>
+      <div id="messages" class="sub">No orders yet.</div>
+    </section>
+  </main>
+
+  <footer>
+    <small>For education only — no real money or live exchange connection.</small>
+  </footer>
+
+  <script>
+    const NGN_PER_USD = 1600;
+    let showNGN = false;
+
+    const tickerRow = document.getElementById('tickerRow');
+    const holdingsBody = document.getElementById('holdings');
+    const statusEl = document.getElementById('status');
+    const ngnToggle = document.getElementById('ngnToggle');
+
+    const portfolio = [
+      { sym: 'BTC', id: 'bitcoin', qty: 0.015, cost: 60000 },
+      { sym: 'ETH', id: 'ethereum', qty: 0.3, cost: 2800 },
+      { sym: 'SOL', id: 'solana', qty: 5, cost: 120 }
+    ];
+
+    let markets = {};
+
+    function money(v) {
+      const val = showNGN ? v * NGN_PER_USD : v;
+      const cur = showNGN ? '₦' : '$';
+      return cur + val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+
+    async function fetchPrices() {
+      try {
+        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+        const data = await res.json();
+        markets = {
+          bitcoin: { price: data.bitcoin.usd, change: data.bitcoin.usd_24h_change },
+          ethereum: { price: data.ethereum.usd, change: data.ethereum.usd_24h_change },
+          solana: { price: data.solana.usd, change: data.solana.usd_24h_change }
+        };
+        statusEl.textContent = 'Live data updated';
+        renderTicker();
+        renderPortfolio();
+      } catch (err) {
+        statusEl.textContent = 'Error fetching prices';
+      }
+    }
+
+    function renderTicker() {
+      const items = Object.entries(markets).map(([k, m]) => {
+        const sym = k === 'bitcoin' ? 'BTCUSDT' : k === 'ethereum' ? 'ETHUSDT' : 'SOLUSDT';
+        const up = m.change >= 0;
+        return `<span class="tick"><span class="sym">${sym}</span><span class="price">${money(m.price)}</span><span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(m.change).toFixed(2)}%</span></span>`;
+      }).join(' • ');
+      tickerRow.innerHTML = items + ' ' + items;
+    }
+
+    function renderPortfolio() {
+      holdingsBody.innerHTML = '';
+      portfolio.forEach(row => {
+        const price = markets[row.id].price;
+        const value = row.qty * price;
+        const pl = price - row.cost;
+        const plTotal = pl * row.qty;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.sym}</td>
+          <td>${row.qty}</td>
+          <td>${money(price)}</td>
+          <td>${money(value)}</td>
+          <td class="${plTotal >= 0 ? 'up' : 'down'}">${plTotal >= 0 ? '+' : ''}${money(plTotal)}</td>
+        `;
+        holdingsBody.appendChild(tr);
+      });
+    }
+
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    const labels = Array.from({ length: 50 }, (_, i) => i);
+    const data = labels.map(() => 0);
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'Price', data, tension: 0.3, fill: false }] },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: { display: false }, y: { display: true } }
+      }
+    });
+
+    function updateChart() {
+      if (!markets.bitcoin) return;
+      chart.data.datasets[0].data.push(markets.bitcoin.price);
+      chart.data.datasets[0].data.shift();
+      chart.update();
+    }
+
+    ngnToggle.addEventListener('click', () => {
+      showNGN = !showNGN;
+      ngnToggle.textContent = showNGN ? 'Show prices in USD' : 'Show prices in NGN';
+      renderTicker();
+      renderPortfolio();
+    });
+
+    document.getElementById('tradeForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const symbol = document.getElementById('symbol').value;
+      const side = document.getElementById('side').value;
+      const qty = parseFloat(document.getElementById('qty').value || '0');
+      if (!qty || qty <= 0) return;
+      const price = markets[symbol].price;
+      const cost = qty * price;
+      const msg = `${side} ${qty} ${symbol.toUpperCase()} @ ${money(price)} = ${money(cost)}`;
+      const box = document.getElementById('messages');
+      box.textContent = msg;
+    });
+
+    fetchPrices();
+    setInterval(fetchPrices, 15000); // refresh every 15s
+    setInterval(updateChart, 2000);
+  </script>
+</body>
+</html>
